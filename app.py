@@ -10,6 +10,12 @@ Match 3 (RAG), once to index, then once per question:
     python3 /app/app.py --corpus /app/corpus --query-id query_01 --query "..."
     -> /app/output/query_01_output.json   {"answer": "...", "citations": [...], "confidence": 0.9}
 
+Match 4 (web retrieval), once per question:
+    python3 /app/app.py --find-id find_03 --query "..." [--url ...]
+    -> /app/output/find_03_output.json    {"answer": "...", "source_urls": [...], ...}
+    Grader contract (organiser email, 4 Dec 2026): "Includes both answer and source_urls
+    in the JSON, with source_urls as a list, even if empty." See tests/test_contract_mc4.py.
+
 The model stays loaded in server.py (started by the container's CMD); this script is a
 thin client. Output files are always written with every graded key, even on failure,
 because a missing key scores zero.
@@ -61,6 +67,20 @@ def write_json(
     tmp = target.parent / f".{target.name}.tmp"
     tmp.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
     tmp.replace(target)  # the whole file appears at once
+
+
+# Graded keys per match. Each comes from the organisers, never from our own guess;
+# tests/test_contract_mc4.py pins MC4_REQUIRED_KEYS to the organiser's wording.
+MC4_REQUIRED_KEYS = ("answer", "source_urls")
+
+
+def mc4_payload(answer: str, citations, confidence: float) -> dict:
+    """Match 4 output: the grader reads answer + source_urls (a list, even if empty).
+
+    citations and confidence are kept as extra keys so older readers still work."""
+    urls = [str(c) for c in dict.fromkeys(citations or []) if str(c).strip()]
+    return {"answer": answer or "", "source_urls": urls, "citations": list(urls),
+            "confidence": float(confidence or 0.0)}
 
 
 def make_image_reader():
@@ -144,7 +164,7 @@ def run_web(
 ) -> None:
     """Match 4: answer from the web (or a folder of saved pages), citing page URLs."""
     start = time.monotonic()
-    empty = {"answer": "", "citations": [], "confidence": 0.0}
+    empty = mc4_payload("", [], 0.0)
     write_json(query_id, empty, output_dir=output_dir, output_file=output_file)  # timeout still leaves valid file
     answer, citations, confidence = "", [], 0.0
     try:
@@ -156,8 +176,8 @@ def run_web(
     except Exception as err:
         print(f"web query {query_id} failed: {err.__class__.__name__}: {err}", file=sys.stderr)
     finally:
-        payload = {"answer": answer, "citations": list(citations), "confidence": confidence}
-        write_json(query_id, payload, output_dir=output_dir, output_file=output_file)
+        write_json(query_id, mc4_payload(answer, citations, confidence),
+                   output_dir=output_dir, output_file=output_file)
 
 
 def _item_from_dict(data: Dict, default_id: Optional[str] = None) -> Dict[str, Optional[str]]:
@@ -294,7 +314,7 @@ def main() -> int:
         target_file = None if batch else out_file
 
         if not q:
-            write_json(qid, {"answer": "", "citations": [], "confidence": 0.0},
+            write_json(qid, mc4_payload("", [], 0.0),  # superset of the MC3 keys too
                        output_dir=out_dir, output_file=target_file)
             continue
         if args.corpus is not None and url is None and os.environ.get("MATCH_MODE") != "web":

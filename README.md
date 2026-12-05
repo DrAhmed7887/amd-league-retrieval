@@ -23,14 +23,21 @@ The AMD and lablab AI Academy League ("One League. Four matches.") runs through
 
 ## Match 4: web retrieval
 
-No official Match 4 requirements document has been published by the organizers.
-`app.py` preserves the Match 3 contract while also accepting wide Match 4
-invocation variants (`parse_known_args`, silent `stdout`, atomic 3-key output):
+**Grader contract** (organiser email, 4 December 2026, after `:v2` scored 0/10):
+use the `--find-id` the grader supplies; write `/app/output/<find-id>_output.json`;
+include `answer` and `source_urls` (a list, even if empty); public image on the AMD
+base with code at `/app/app.py`. `:v2` wrote `citations` instead of `source_urls`,
+which is why it scored 0. `tests/test_contract_mc4.py` quotes each point and fails on
+the old code.
 
 ```bash
-python3 /app/app.py --query-id find_01 --query "Who is the CEO of AMD?" [--url https://start.page]
-# -> /app/output/find_01_output.json  {"answer": "Lisa Su", "citations": ["https://..."], "confidence": 0.9}
+python3 /app/app.py --find-id find_01 --query "Who is the CEO of AMD?" [--url https://start.page]
+# -> /app/output/find_01_output.json
+#    {"answer": "Lisa Su", "source_urls": ["https://..."], "citations": ["https://..."], "confidence": 0.9}
 ```
+
+`citations` and `confidence` stay as extra keys; every write path goes through
+`mc4_payload()` in `app.py`.
 
 Accepted CLI flags include `--query-id`/`--id`/`--qid`/`--find-id`/`--find`/`--task-id`,
 `--query`/`--question`/`--task`/`--prompt`/`-q`, `--url`/`--website`/`--start-url`,
@@ -46,9 +53,9 @@ inference.
 
 ## Known limits and checks
 
-- **Match 4 spec unknown:** No official Match 4 brief or sample corpus exists;
-  every public `mini-challenge-4` entry on lablab currently shows `0/10` or
-  `error`/`failed` (November 27, 2026).
+- **Match 4 contract:** No brief was published before the deadline; the output
+  contract above comes from the organisers' 4 December 2026 email. `:v2` scored
+  0/10 for the missing `source_urls` key.
 - **Self-check on AMD GPU:** Our November 7 check scored **8/8** on
   `scripts/m4_check.py` (pages fetched on Mac, replayed to Qwen3-VL-8B-Instruct
   on Radeon PRO W7900D, 1.8–3.3 s model time), not an official grader score.

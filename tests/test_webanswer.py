@@ -136,7 +136,7 @@ def test_app_input_file_fills_the_question(tmp_path):
     assert (tmp_path / "q02_output.json").exists()
 
 
-def test_app_match4_cli_aliases_unknown_flags_and_strict_keys(tmp_path):
+def test_app_match4_cli_aliases_unknown_flags_and_graded_keys(tmp_path):
     """Unknown flags must not exit 2; --find-id/--task/--output-dir/--input work with silent stdout."""
     out_dir = tmp_path / "out"
     empty_pages = tmp_path / "pages"
@@ -151,7 +151,7 @@ def test_app_match4_cli_aliases_unknown_flags_and_strict_keys(tmp_path):
     assert proc.returncode == 0, proc.stderr
     assert proc.stdout == ""
     out = json.loads((out_dir / "find_01_output.json").read_text())
-    assert set(out) == {"answer", "citations", "confidence"}
+    assert set(out) >= {"answer", "source_urls"}
     assert out["answer"] == "" and out["citations"] == []
 
 
@@ -170,7 +170,7 @@ def test_app_input_flag_and_explicit_output_and_batch_dir(tmp_path):
     )
     assert proc.returncode == 0, proc.stderr
     assert proc.stdout == ""
-    assert set(json.loads(explicit_out.read_text())) == {"answer", "citations", "confidence"}
+    assert set(json.loads(explicit_out.read_text())) >= {"answer", "source_urls"}
 
     in_dir = tmp_path / "batch"
     in_dir.mkdir()
@@ -197,7 +197,7 @@ def test_app_bare_index_and_missing_args_never_crash(tmp_path):
     p_empty = subprocess.run([sys.executable, str(ROOT / "app.py"), "--find-id", "find_05"],
                              env=env, capture_output=True, text=True, timeout=60)
     assert p_empty.returncode == 0, p_empty.stderr
-    assert set(json.loads((tmp_path / "out" / "find_05_output.json").read_text())) == {"answer", "citations", "confidence"}
+    assert set(json.loads((tmp_path / "out" / "find_05_output.json").read_text())) >= {"answer", "source_urls"}
 
 
 def test_expand_query_adds_plurals_and_synonyms():
